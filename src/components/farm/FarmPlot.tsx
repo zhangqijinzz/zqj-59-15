@@ -1,5 +1,5 @@
 import { useEffect, useState } from "react";
-import { FarmPlot as FarmPlotType } from "@/stores/useFarmStore";
+import { FarmPlot as FarmPlotType, WITHER_URGENT_THRESHOLD } from "@/stores/useFarmStore";
 import { getCropById } from "@/data/mockCrops";
 
 interface FarmPlotProps {
@@ -52,7 +52,7 @@ export default function FarmPlot({ plot, onClick, isSelected }: FarmPlotProps) {
   })();
 
   const remaining = getRemainingWitherTime(plot);
-  const isUrgent = remaining !== null && remaining < 10000;
+  const isUrgent = remaining !== null && remaining < WITHER_URGENT_THRESHOLD;
 
   const bgColor =
     plot.stage === "empty"

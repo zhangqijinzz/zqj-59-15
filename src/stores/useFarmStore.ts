@@ -2,6 +2,8 @@ import { create } from "zustand";
 import { getStorage, setStorage } from "@/utils/storage";
 import { getCropById, Crop } from "@/data/mockCrops";
 
+export const WITHER_URGENT_THRESHOLD = 10000;
+
 export type CropStage = "empty" | "seed" | "sprout" | "growing" | "mature" | "withered";
 
 export interface FarmPlot {
@@ -46,8 +48,14 @@ function createInitialPlots(): FarmPlot[] {
 
 function loadPlots(): FarmPlot[] {
   const saved = getStorage<FarmPlot[]>("farm_plots", null);
-  if (saved) return saved;
-  return createInitialPlots();
+  if (!saved) return createInitialPlots();
+  const now = Date.now();
+  return saved.map((p) => {
+    if (p.stage === "mature" && !p.matureAt) {
+      return { ...p, matureAt: now };
+    }
+    return p;
+  });
 }
 
 function savePlots(plots: FarmPlot[]) {

@@ -1,6 +1,6 @@
 import { useEffect, useState } from "react";
 import { Coins, Clock, Users, AlertTriangle } from "lucide-react";
-import { FarmPlot } from "@/stores/useFarmStore";
+import { FarmPlot, WITHER_URGENT_THRESHOLD } from "@/stores/useFarmStore";
 import { getCropById } from "@/data/mockCrops";
 
 interface WitherWarning {
@@ -37,7 +37,7 @@ function getWitherWarnings(plots: FarmPlot[]): WitherWarning[] {
       cropName: crop.name,
       cropEmoji: crop.emoji,
       remainingMs: remaining,
-      isUrgent: remaining < 15000,
+      isUrgent: remaining < WITHER_URGENT_THRESHOLD,
     });
   }
 
