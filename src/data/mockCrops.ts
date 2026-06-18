@@ -5,6 +5,7 @@ export interface Crop {
   seedPrice: number;
   sellPrice: number;
   growTime: number;
+  witherTime: number;
   stages: string[];
 }
 
@@ -16,6 +17,7 @@ export const CROPS: Crop[] = [
     seedPrice: 10,
     sellPrice: 30,
     growTime: 30000,
+    witherTime: 20000,
     stages: ["🌱", "🌿", "🥬", "🥕"],
   },
   {
@@ -25,6 +27,7 @@ export const CROPS: Crop[] = [
     seedPrice: 15,
     sellPrice: 45,
     growTime: 45000,
+    witherTime: 30000,
     stages: ["🌱", "🌿", "🌾", "🌾"],
   },
   {
@@ -34,6 +37,7 @@ export const CROPS: Crop[] = [
     seedPrice: 20,
     sellPrice: 60,
     growTime: 60000,
+    witherTime: 40000,
     stages: ["🌱", "🌿", "🌳", "🌽"],
   },
   {
@@ -43,6 +47,7 @@ export const CROPS: Crop[] = [
     seedPrice: 25,
     sellPrice: 75,
     growTime: 50000,
+    witherTime: 35000,
     stages: ["🌱", "🌿", "🌸", "🍅"],
   },
   {
@@ -52,6 +57,7 @@ export const CROPS: Crop[] = [
     seedPrice: 30,
     sellPrice: 90,
     growTime: 70000,
+    witherTime: 45000,
     stages: ["🌱", "🌿", "🌼", "🌻"],
   },
 ];

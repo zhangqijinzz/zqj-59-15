@@ -9,6 +9,8 @@ import { useFarmStore, ToolType } from "@/stores/useFarmStore";
 import { useUserStore } from "@/stores/useUserStore";
 import { Crop } from "@/data/mockCrops";
 
+const CLEAR_COST = 5;
+
 export default function Farm() {
   const navigate = useNavigate();
   const {
@@ -22,6 +24,7 @@ export default function Farm() {
     waterPlot,
     fertilizePlot,
     harvestPlot,
+    clearWithered,
     updateGrowth,
     addParentAction,
   } = useFarmStore();
@@ -118,6 +121,10 @@ export default function Farm() {
           showMessage("已经成熟啦，快去收获！");
           return;
         }
+        if (plot.stage === "withered") {
+          showMessage("已经枯萎了，先清除吧～");
+          return;
+        }
         if (plot.watered) {
           showMessage("已经浇过水啦～");
           return;
@@ -135,6 +142,10 @@ export default function Farm() {
           showMessage("已经成熟啦，快去收获！");
           return;
         }
+        if (plot.stage === "withered") {
+          showMessage("已经枯萎了，先清除吧～");
+          return;
+        }
         if (plot.fertilized) {
           showMessage("已经施过肥啦～");
           return;
@@ -148,6 +159,10 @@ export default function Farm() {
         break;
 
       case "harvest":
+        if (plot.stage === "withered") {
+          showMessage("已经枯萎了，无法收获～");
+          return;
+        }
         if (plot.stage !== "mature") {
           showMessage("还没成熟呢，再等等～");
           return;
@@ -159,14 +174,30 @@ export default function Farm() {
           setTimeout(() => setShowHarvestSuccess(null), 2000);
         }
         break;
+
+      case "clear":
+        if (plot.stage !== "withered") {
+          showMessage("只有枯萎的作物需要清除～");
+          return;
+        }
+        if (!spendCoins(CLEAR_COST)) {
+          showMessage(`金币不够啦，清除需要 ${CLEAR_COST} 金币～`);
+          return;
+        }
+        if (clearWithered(plotId)) {
+          showMessage("清除成功！可以重新播种啦 🌱");
+        }
+        break;
     }
 
     setSelectedPlotId(plotId);
   };
 
+  const selectedPlotStage =
+    selectedPlotId !== null ? plots[selectedPlotId]?.stage ?? null : null;
+
   return (
     <div className="container mx-auto px-4 py-6 sm:py-8">
-      {/* 操作提示 */}
       {actionMessage && (
         <div className="fixed top-20 left-1/2 -translate-x-1/2 z-50 animate-fade-in-up">
           <div className="bg-field-500 text-white px-5 py-2 rounded-full shadow-field font-medium">
@@ -175,7 +206,6 @@ export default function Farm() {
         </div>
       )}
 
-      {/* 收获成功提示 */}
       {showHarvestSuccess && (
         <div className="fixed top-1/3 left-1/2 -translate-x-1/2 z-50 animate-grow">
           <div className="bg-wheat-500 text-white px-8 py-4 rounded-3xl shadow-card text-center">
@@ -186,7 +216,6 @@ export default function Farm() {
         </div>
       )}
 
-      {/* 头部 */}
       <div className="flex items-center gap-3 mb-6">
         <button
           onClick={() => navigate("/")}
@@ -201,16 +230,13 @@ export default function Farm() {
       </div>
 
       <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
-        {/* 主游戏区 */}
         <div className="lg:col-span-2 space-y-4">
-          {/* 农田 */}
           <FarmGrid
             plots={plots}
             onPlotClick={handlePlotClick}
             selectedPlotId={selectedPlotId}
           />
 
-          {/* 种子选择器 */}
           {showSeedSelector && (
             <SeedSelector
               onSelect={handleCropSelect}
@@ -219,7 +245,6 @@ export default function Farm() {
             />
           )}
 
-          {/* 选中的种子 */}
           {selectedTool === "seed" && selectedCrop && (
             <div className="bg-white rounded-2xl shadow-soft p-4 flex items-center justify-between">
               <div className="flex items-center gap-3">
@@ -237,13 +262,12 @@ export default function Farm() {
             </div>
           )}
 
-          {/* 工具栏 */}
           <Toolbar
             selectedTool={selectedTool}
             onSelectTool={handleToolSelect}
+            selectedPlotStage={selectedPlotStage}
           />
 
-          {/* 当前工具说明 */}
           {selectedTool && (
             <div className="bg-field-50 border border-field-200 rounded-2xl p-4">
               <p className="text-sm text-field-700">
@@ -251,17 +275,18 @@ export default function Farm() {
                 {selectedTool === "water" && "💡 点击未成熟的作物浇水，长得更快哦～"}
                 {selectedTool === "fertilizer" && "💡 施肥需要 15 金币，作物生长加速 50%"}
                 {selectedTool === "harvest" && "💡 点击成熟的作物收获金币"}
+                {selectedTool === "clear" && `💡 清除枯萎作物需要 ${CLEAR_COST} 金币，点击枯萎的地块清除`}
               </p>
             </div>
           )}
         </div>
 
-        {/* 侧边栏 */}
         <div className="lg:col-span-1">
           <StatusPanel
             coins={coins}
             streakDays={streakDays}
             parentActions={parentActions}
+            plots={plots}
           />
         </div>
       </div>

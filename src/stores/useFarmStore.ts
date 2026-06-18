@@ -2,18 +2,19 @@ import { create } from "zustand";
 import { getStorage, setStorage } from "@/utils/storage";
 import { getCropById, Crop } from "@/data/mockCrops";
 
-export type CropStage = "empty" | "seed" | "sprout" | "growing" | "mature";
+export type CropStage = "empty" | "seed" | "sprout" | "growing" | "mature" | "withered";
 
 export interface FarmPlot {
   id: number;
   crop: string | null;
   stage: CropStage;
   plantedAt: number | null;
+  matureAt: number | null;
   watered: boolean;
   fertilized: boolean;
 }
 
-export type ToolType = "seed" | "water" | "fertilizer" | "harvest";
+export type ToolType = "seed" | "water" | "fertilizer" | "harvest" | "clear";
 
 interface FarmState {
   plots: FarmPlot[];
@@ -26,6 +27,7 @@ interface FarmState {
   waterPlot: (plotId: number) => boolean;
   fertilizePlot: (plotId: number) => boolean;
   harvestPlot: (plotId: number) => number;
+  clearWithered: (plotId: number) => boolean;
   updateGrowth: () => void;
   addParentAction: (action: string, by: string) => void;
 }
@@ -36,6 +38,7 @@ function createInitialPlots(): FarmPlot[] {
     crop: null,
     stage: "empty" as CropStage,
     plantedAt: null,
+    matureAt: null,
     watered: false,
     fertilized: false,
   }));
@@ -91,6 +94,7 @@ export const useFarmStore = create<FarmState>((set, get) => {
               crop: cropId,
               stage: "seed" as CropStage,
               plantedAt: Date.now(),
+              matureAt: null,
               watered: false,
               fertilized: false,
             }
@@ -104,7 +108,7 @@ export const useFarmStore = create<FarmState>((set, get) => {
 
     waterPlot: (plotId) => {
       const plot = get().plots.find((p) => p.id === plotId);
-      if (!plot || plot.stage === "empty" || plot.stage === "mature" || plot.watered) return false;
+      if (!plot || plot.stage === "empty" || plot.stage === "mature" || plot.stage === "withered" || plot.watered) return false;
 
       const newPlots = get().plots.map((p) =>
         p.id === plotId ? { ...p, watered: true } : p
@@ -117,7 +121,7 @@ export const useFarmStore = create<FarmState>((set, get) => {
 
     fertilizePlot: (plotId) => {
       const plot = get().plots.find((p) => p.id === plotId);
-      if (!plot || plot.stage === "empty" || plot.stage === "mature" || plot.fertilized) return false;
+      if (!plot || plot.stage === "empty" || plot.stage === "mature" || plot.stage === "withered" || plot.fertilized) return false;
 
       const newPlots = get().plots.map((p) =>
         p.id === plotId ? { ...p, fertilized: true } : p
@@ -145,6 +149,7 @@ export const useFarmStore = create<FarmState>((set, get) => {
               crop: null,
               stage: "empty" as CropStage,
               plantedAt: null,
+              matureAt: null,
               watered: false,
               fertilized: false,
             }
@@ -156,13 +161,49 @@ export const useFarmStore = create<FarmState>((set, get) => {
       return earnings;
     },
 
+    clearWithered: (plotId) => {
+      const plot = get().plots.find((p) => p.id === plotId);
+      if (!plot || plot.stage !== "withered") return false;
+
+      const newPlots = get().plots.map((p) =>
+        p.id === plotId
+          ? {
+              ...p,
+              crop: null,
+              stage: "empty" as CropStage,
+              plantedAt: null,
+              matureAt: null,
+              watered: false,
+              fertilized: false,
+            }
+          : p
+      );
+
+      set({ plots: newPlots });
+      savePlots(newPlots);
+      return true;
+    },
+
     updateGrowth: () => {
       const now = Date.now();
       const newPlots = get().plots.map((plot) => {
-        if (!plot.crop || !plot.plantedAt || plot.stage === "mature") return plot;
+        if (!plot.crop) return plot;
 
         const crop = getCropById(plot.crop);
         if (!crop) return plot;
+
+        if (plot.stage === "mature") {
+          const matureTime = plot.matureAt || plot.plantedAt;
+          if (!matureTime) return plot;
+          const elapsedSinceMature = now - matureTime;
+          if (elapsedSinceMature >= crop.witherTime) {
+            return { ...plot, stage: "withered" as CropStage };
+          }
+          return plot;
+        }
+
+        if (plot.stage === "withered" || plot.stage === "empty") return plot;
+        if (!plot.plantedAt) return plot;
 
         const elapsed = now - plot.plantedAt;
         let speedMultiplier = 1;
@@ -173,16 +214,22 @@ export const useFarmStore = create<FarmState>((set, get) => {
         const progress = Math.min(adjustedTime / crop.growTime, 1);
 
         let stage: CropStage = "seed";
-        if (progress >= 1) stage = "mature";
-        else if (progress >= 0.66) stage = "growing";
+        let matureAt = plot.matureAt;
+        if (progress >= 1) {
+          stage = "mature";
+          if (!matureAt) matureAt = now;
+        } else if (progress >= 0.66) stage = "growing";
         else if (progress >= 0.33) stage = "sprout";
         else stage = "seed";
 
-        if (stage === plot.stage) return plot;
-        return { ...plot, stage };
+        if (stage === plot.stage && matureAt === plot.matureAt) return plot;
+        return { ...plot, stage, matureAt };
       });
 
-      const hasChanges = newPlots.some((p, i) => p.stage !== get().plots[i].stage);
+      const hasChanges = newPlots.some((p, i) => {
+        const old = get().plots[i];
+        return p.stage !== old.stage || p.matureAt !== old.matureAt;
+      });
       if (hasChanges) {
         set({ plots: newPlots });
         savePlots(newPlots);

@@ -1,10 +1,11 @@
-import { Sprout, Droplets, Sparkles, Scissors } from "lucide-react";
-import { ToolType } from "@/stores/useFarmStore";
+import { Sprout, Droplets, Sparkles, Scissors, Trash2 } from "lucide-react";
+import { ToolType, CropStage } from "@/stores/useFarmStore";
 
 interface ToolbarProps {
   selectedTool: ToolType | null;
   onSelectTool: (tool: ToolType) => void;
   disabled?: boolean;
+  selectedPlotStage?: CropStage | null;
 }
 
 const tools: { type: ToolType; label: string; icon: typeof Sprout; color: string }[] = [
@@ -12,17 +13,22 @@ const tools: { type: ToolType; label: string; icon: typeof Sprout; color: string
   { type: "water", label: "浇水", icon: Droplets, color: "text-sky-600 bg-sky-50" },
   { type: "fertilizer", label: "施肥", icon: Sparkles, color: "text-wheat-600 bg-wheat-50" },
   { type: "harvest", label: "收获", icon: Scissors, color: "text-warm-600 bg-warm-50" },
+  { type: "clear", label: "清除", icon: Trash2, color: "text-gray-600 bg-gray-100" },
 ];
 
 export default function Toolbar({
   selectedTool,
   onSelectTool,
   disabled,
+  selectedPlotStage,
 }: ToolbarProps) {
+  const isWithered = selectedPlotStage === "withered";
+  const displayTools = isWithered ? tools.filter((t) => t.type === "clear") : tools;
+
   return (
     <div className="bg-white rounded-2xl shadow-soft p-3">
       <div className="flex justify-around">
-        {tools.map((tool) => {
+        {displayTools.map((tool) => {
           const Icon = tool.icon;
           const isActive = selectedTool === tool.type;
           return (
